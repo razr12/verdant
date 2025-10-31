@@ -1,0 +1,261 @@
+/*
+ * Oracle Script: fetches OpenWeather and marks triggers in escrow, posts to HCS
+ */
+require('dotenv').config();
+const fetch = require('node-fetch');
+const { prisma } = require('./lib/prisma');
+const EscrowService = require('./services/escrowService');
+const { HederaService } = require('./services/hederaService');
+const fs = require('fs');
+const path = require('path');
+
+const OPENWEATHER_API_KEY = process.env.OPENWEATHER_API_KEY;
+let HCS_TOPIC_ID = process.env.POLICY_TRIGGERS_TOPIC_ID || null;
+
+function parseThreshold(trigger, text) {
+  if (!trigger || !text) return null;
+  if (trigger === 'Rainfall') {
+    const m = text.match(/<(\d+)\s*mm/i);
+    return m ? { kind: 'rain', op: 'lt', value: Number(m[1]), windowDays: 30 } : null;
+  }
+  if (trigger === 'Wind') {
+    const m = text.match(/>(\d+)\s*km\/h/i);
+    return m ? { kind: 'wind', op: 'gt', value: Number(m[1]), windowDays: 7 } : null;
+  }
+  if (trigger === 'Temperature') {
+    const m = text.match(/>(\d+)\s*°?C/i);
+    return m ? { kind: 'temp', op: 'gt', value: Number(m[1]), windowDays: 7 } : null;
+  }
+  return null;
+}
+
+async function fetchOpenWeather(lat, lon) {
+  if (!OPENWEATHER_API_KEY) throw new Error('OPENWEATHER_API_KEY not set');
+  const url3 = `https://api.openweathermap.org/data/3.0/onecall?lat=${lat}&lon=${lon}&units=metric&exclude=minutely,hourly,alerts&appid=${OPENWEATHER_API_KEY}`;
+  const url2 = `https://api.openweathermap.org/data/2.5/onecall?lat=${lat}&lon=${lon}&units=metric&exclude=minutely,hourly,alerts&appid=${OPENWEATHER_API_KEY}`;
+  const maskedKey = OPENWEATHER_API_KEY.length > 8 ? OPENWEATHER_API_KEY.slice(0, 4) + '...' + OPENWEATHER_API_KEY.slice(-4) : '***';
+  console.log(`🔗 OpenWeather v3.0 URL: lat=${lat}, lon=${lon}, units=metric, key=${maskedKey}`);
+  let res = await fetch(url3);
+  if (!res.ok) {
+    let body = '';
+    try { body = await res.text(); } catch (_) { body = '<no body>'; }
+    console.error(`❌ OpenWeather v3.0 HTTP ${res.status}: ${body.slice(0, 300)}`);
+    if (res.status === 401 || res.status === 404) {
+      console.log('↪️ Falling back to OpenWeather One Call v2.5');
+      console.log(`🔗 OpenWeather v2.5 URL: lat=${lat}, lon=${lon}, units=metric, key=${maskedKey}`);
+      res = await fetch(url2);
+      if (!res.ok) {
+        let body2 = '';
+        try { body2 = await res.text(); } catch (_) { body2 = '<no body>'; }
+        console.error(`❌ OpenWeather v2.5 HTTP ${res.status}: ${body2.slice(0, 300)}`);
+        throw new Error(`OpenWeather error ${res.status}`);
+      }
+    } else {
+      throw new Error(`OpenWeather error ${res.status}`);
+    }
+  }
+  const json = await res.json();
+  console.log(`✅ OpenWeather response ok: daily=${Array.isArray(json?.daily) ? json.daily.length : 0}`);
+  return json;
+}
+
+async function fetchOpenMeteo(lat, lon, windowDays) {
+  // Use archive API to get last windowDays daily aggregates
+  const end = new Date();
+  const start = new Date(end.getTime() - (Math.max(1, windowDays) - 1) * 24 * 60 * 60 * 1000);
+  const fmt = (d) => d.toISOString().slice(0, 10);
+
+  const url = `https://archive-api.open-meteo.com/v1/era5?latitude=${lat}&longitude=${lon}&daily=precipitation_sum,wind_speed_10m_max,temperature_2m_max&timezone=UTC&start_date=${fmt(start)}&end_date=${fmt(end)}`;
+  console.log(`🔗 Open-Meteo URL: ${url}`);
+  const res = await fetch(url);
+  if (!res.ok) {
+    let body = '';
+    try { body = await res.text(); } catch (_) { body = '<no body>'; }
+    console.error(`❌ Open-Meteo HTTP ${res.status}: ${body.slice(0, 300)}`);
+    throw new Error(`OpenMeteo error ${res.status}`);
+  }
+  const j = await res.json();
+  const days = Math.min(
+    (Array.isArray(j?.daily?.time) ? j.daily.time.length : 0),
+    (Array.isArray(j?.daily?.precipitation_sum) ? j.daily.precipitation_sum.length : 0)
+  );
+  console.log(`✅ Open-Meteo response ok: daily=${days}`);
+  // Normalize to OpenWeather-like structure expected by computeMetrics
+  const daily = [];
+  for (let i = 0; i < days; i += 1) {
+    const rainMm = Number(j.daily.precipitation_sum[i] ?? 0);
+    const windMaxKmh = Number(j.daily.wind_speed_10m_max?.[i] ?? 0);
+    const tempMaxC = Number(j.daily.temperature_2m_max?.[i] ?? 0);
+    daily.push({
+      rain: isFinite(rainMm) ? rainMm : 0,
+      wind_speed: isFinite(windMaxKmh) ? (windMaxKmh / 3.6) : 0, // convert km/h -> m/s
+      temp: { max: isFinite(tempMaxC) ? tempMaxC : 0 }
+    });
+  }
+  return { daily };
+}
+
+function computeMetrics(parsed, weather) {
+  const daily = Array.isArray(weather?.daily) ? weather.daily : [];
+  if (!daily.length) return { met: false };
+  if (parsed.kind === 'rain') {
+    const days = daily.slice(0, parsed.windowDays);
+    const totalMm = days.reduce((s, d) => s + (d.rain || 0), 0);
+    return { met: parsed.op === 'lt' ? totalMm < parsed.value : totalMm > parsed.value, totalMm };
+  }
+  if (parsed.kind === 'wind') {
+    const days = daily.slice(0, parsed.windowDays);
+    const maxKmh = days.reduce((mx, d) => Math.max(mx, (d.wind_speed || 0) * 3.6), 0);
+    return { met: maxKmh > parsed.value, maxKmh };
+  }
+  if (parsed.kind === 'temp') {
+    const days = daily.slice(0, parsed.windowDays);
+    const maxC = days.reduce((mx, d) => Math.max(mx, d.temp?.max || 0), 0);
+    return { met: maxC > parsed.value, maxC };
+  }
+  return { met: false };
+}
+
+async function run() {
+  const escrow = new EscrowService();
+  const hedera = new HederaService();
+
+  // Ensure a single shared topic exists (create if missing)
+  if (!HCS_TOPIC_ID) {
+    try {
+      console.log('ℹ️ POLICY_TRIGGERS_TOPIC_ID not set. Creating a new HCS topic...');
+      const topicId = await hedera.createTopic('Policy triggers');
+      if (topicId) {
+        HCS_TOPIC_ID = topicId;
+        console.log('✅ Created HCS topic:', topicId);
+        // Try to persist into backend/.env for future runs
+        try {
+          const envPath = path.join(__dirname, '..', '.env');
+          let envContent = '';
+          if (fs.existsSync(envPath)) envContent = fs.readFileSync(envPath, 'utf8');
+          const line = `POLICY_TRIGGERS_TOPIC_ID=${topicId}`;
+          const regex = /^POLICY_TRIGGERS_TOPIC_ID=.*$/m;
+          envContent = regex.test(envContent) ? envContent.replace(regex, line) : envContent + `\n${line}`;
+          fs.writeFileSync(envPath, envContent);
+          console.log('📝 Saved POLICY_TRIGGERS_TOPIC_ID to backend/.env');
+        } catch (e) {
+          console.warn('⚠️ Could not write POLICY_TRIGGERS_TOPIC_ID to .env. Please add it manually:', topicId);
+        }
+      }
+    } catch (e) {
+      console.warn('⚠️ Failed to create HCS topic:', e.message);
+    }
+  }
+
+  const policies = await prisma.policy.findMany({
+    where: { status: 'active', policyState: 'funded' },
+  });
+  console.log(`🔎 Checking ${policies.length} active funded policies`);
+
+  for (const p of policies) {
+    try {
+      // Normalize metadata (support JSON string stored in DB)
+      let metadata = p.nftMetadata;
+      if (metadata && typeof metadata === 'string') {
+        try { metadata = JSON.parse(metadata); } catch (_) { metadata = null; }
+      }
+
+      const trigger = p.insuranceTrigger || metadata?.insuranceTrigger || null;
+      const thresholdText = p.triggerThreshold || metadata?.triggerThreshold || null;
+      const parsed = parseThreshold(trigger, thresholdText);
+      if (!parsed) {
+        console.log(`↷ Skip ${p.policyNumber}: no parsed trigger (trigger='${trigger}', threshold='${thresholdText}')`);
+        continue;
+      }
+
+      const lat = Number(p.latitude || metadata?.latitude || 0);
+      const lon = Number(p.longitude || metadata?.longitude || 0);
+      if (!lat || !lon) { console.log(`↷ Skip ${p.policyNumber}: no coords (lat='${p.latitude || metadata?.latitude}', lon='${p.longitude || metadata?.longitude}')`); continue; }
+
+      console.log(`🌐 Fetching weather for ${p.policyNumber} [${trigger} ${thresholdText}] at lat=${lat}, lon=${lon}`);
+      let weather;
+      try {
+        weather = await fetchOpenWeather(lat, lon);
+      } catch (e) {
+        console.error(`❌ OpenWeather failed, falling back to Open-Meteo for ${p.policyNumber}:`, e.message);
+        try {
+          weather = await fetchOpenMeteo(lat, lon, parsed.windowDays);
+          console.log(`✅ Open-Meteo response ok: daily=${weather.daily.length}`);
+        } catch (meteoError) {
+          console.error(`❌ Open-Meteo failed for ${p.policyNumber}:`, meteoError.message);
+          console.log(`↷ Skip ${p.policyNumber}: no weather data available.`);
+          continue;
+        }
+      }
+      const daily = Array.isArray(weather?.daily) ? weather.daily : [];
+      console.log(`📦 OpenWeather daily points: ${daily.length} (window=${parsed.windowDays}d)`);
+
+      const res = computeMetrics(parsed, weather);
+
+      // Detailed metric logs per trigger type
+      if (parsed.kind === 'rain' && typeof res.totalMm === 'number') {
+        console.log(`☔ Rainfall ${parsed.windowDays}d total: ${res.totalMm.toFixed(1)} mm; threshold: ${parsed.op} ${parsed.value} mm`);
+      }
+      if (parsed.kind === 'wind' && typeof res.maxKmh === 'number') {
+        console.log(`🌬️ Max wind ${parsed.windowDays}d: ${res.maxKmh.toFixed(1)} km/h; threshold: > ${parsed.value} km/h`);
+      }
+      if (parsed.kind === 'temp' && typeof res.maxC === 'number') {
+        console.log(`🌡️ Max temp ${parsed.windowDays}d: ${res.maxC.toFixed(1)} °C; threshold: > ${parsed.value} °C`);
+      }
+
+      console.log(`🧮 Trigger evaluation for ${p.policyNumber}: ${res.met ? 'MET' : 'NOT MET'}`);
+      if (!res.met) continue;
+
+      // HCS record
+      if (HCS_TOPIC_ID) {
+        await hedera.submitTopicMessage(HCS_TOPIC_ID, {
+          policyId: p.policyNumber,
+          trigger,
+          threshold: thresholdText,
+          computed: res,
+          at: new Date().toISOString()
+        });
+      }
+
+      // Mark in escrow (enable claims) — single logic
+      const mark = await escrow.enableClaims(p.policyNumber);
+      if (!mark.success) {
+        console.error('enableClaims failed for', p.policyNumber, mark.error);
+        continue;
+      }
+
+      // Update DB
+      await prisma.policy.update({
+        where: { id: p.id },
+        data: { policyState: 'active', triggerCondition: 'oracle_triggered' }
+      });
+
+      console.log(`✅ Trigger met and recorded for ${p.policyNumber}`);
+      await new Promise(r => setTimeout(r, 300));
+    } catch (e) {
+      console.error(`❌ Oracle error for ${p.policyNumber}:`, e.message);
+    }
+  }
+}
+
+if (require.main === module) {
+  const intervalMs = Number(process.env.ORACLE_POLL_INTERVAL_MS || 0);
+  if (intervalMs > 0) {
+    console.log(`⏱️ Oracle started with interval ${intervalMs} ms`);
+    const loop = async () => {
+      try {
+        await run();
+      } catch (e) {
+        console.error('Oracle loop error:', e.message);
+      }
+    };
+    loop();
+    setInterval(loop, intervalMs);
+  } else {
+    run().then(() => process.exit(0)).catch(() => process.exit(1));
+  }
+}
+
+module.exports = { run };
+
+

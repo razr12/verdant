@@ -1,0 +1,59 @@
+{
+  "name": "smart-crop-insurance-backend",
+  "version": "1.0.0",
+  "description": "Backend API for Smart Crop Insurance on Hedera",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "oracle": "node src/scripts",
+    "oracle:poll": "ORACLE_POLL_INTERVAL_MS=600000 node src/scripts",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:e2e": "jest --testTimeout=60000 --testMatch \"**/tests/e2e/**/*.e2e.js\"",
+    "prisma:generate": "prisma generate --schema prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate dev --name init --schema prisma/schema.prisma",
+    "db:push": "prisma db push --schema prisma/schema.prisma",
+    "setup-hedera": "node scripts/setup-hedera.js",
+    "check-hedera": "node scripts/check-hedera.js",
+    "check-env": "node scripts/check-env.js",
+    "create-env": "node scripts/create-env.js"
+  },
+  "keywords": [
+    "hedera",
+    "insurance",
+    "api",
+    "nodejs"
+  ],
+  "author": "Smart Crop Insurance Team",
+  "license": "MIT",
+  "dependencies": {
+    "@hashgraph/sdk": "^2.38.0",
+    "@prisma/client": "^5.16.1",
+    "axios": "^1.6.0",
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.7.4",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "joi": "^17.11.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "multer": "^1.4.5-lts.1",
+    "node-fetch": "^2.7.0",
+    "pg": "^8.11.3",
+    "uuid": "^9.0.1",
+    "winston": "^3.11.0"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.10",
+    "prisma": "^5.16.1",
+    "supertest": "^7.1.4"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

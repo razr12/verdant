@@ -1,0 +1,99 @@
+{
+  "info": {
+    "name": "Smart Crop Insurance API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "b7f5b62a-3c1f-4e8f-b5c7-9f0a0e1f0000"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Request Nonce",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "http://localhost:3001/api/auth/nonce", "protocol": "http", "host": ["localhost"], "port": "3001", "path": ["api", "auth", "nonce"] },
+            "body": { "mode": "raw", "raw": "{\n  \"accountId\": \"0.0.123456\",\n  \"publicKey\": \"302a...\"\n}" }
+          }
+        },
+        {
+          "name": "Verify Nonce",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "http://localhost:3001/api/auth/verify", "protocol": "http", "host": ["localhost"], "port": "3001", "path": ["api", "auth", "verify"] },
+            "body": { "mode": "raw", "raw": "{\n  \"accountId\": \"0.0.123456\",\n  \"nonce\": \"<nonce>\",\n  \"signature\": \"<signature>\"\n}" }
+          }
+        },
+        {
+          "name": "Register Wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer <tempToken>" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "http://localhost:3001/api/auth/register-wallet", "protocol": "http", "host": ["localhost"], "port": "3001", "path": ["api", "auth", "register-wallet"] },
+            "body": { "mode": "raw", "raw": "{\n  \"role\": \"insurance_company\",\n  \"firstName\": \"Ann\",\n  \"lastName\": \"Lee\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Policies",
+      "item": [
+        {
+          "name": "List Policies",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Authorization", "value": "Bearer <jwt>" } ],
+            "url": { "raw": "http://localhost:3001/api/policies", "protocol": "http", "host": ["localhost"], "port": "3001", "path": ["api", "policies"] }
+          }
+        },
+        {
+          "name": "Available Policies",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Authorization", "value": "Bearer <jwt>" } ],
+            "url": { "raw": "http://localhost:3001/api/policies/available", "protocol": "http", "host": ["localhost"], "port": "3001", "path": ["api", "policies", "available"] }
+          }
+        },
+        {
+          "name": "Create Policy (SDK)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer <jwt>" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "http://localhost:3001/api/policies/sdk/create", "protocol": "http", "host": ["localhost"], "port": "3001", "path": ["api", "policies", "sdk", "create"] },
+            "body": { "mode": "raw", "raw": "{\n  \"policyName\": \"Drought Protection\",\n  \"country\": \"USA\",\n  \"region\": \"Kansas\",\n  \"cropType\": \"Wheat\",\n  \"coverageAmount\": 50000,\n  \"premiumAmount\": 2500,\n  \"maxQuantity\": 10,\n  \"startDate\": \"2025-01-01\",\n  \"endDate\": \"2025-04-01\",\n  \"insuranceTrigger\": \"Rainfall\",\n  \"triggerThreshold\": \"<200 mm\"\n}" }
+          }
+        },
+        {
+          "name": "Verify Deposit",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer <jwt>" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "http://localhost:3001/api/policies/verify-deposit", "protocol": "http", "host": ["localhost"], "port": "3001", "path": ["api", "policies", "verify-deposit"] },
+            "body": { "mode": "raw", "raw": "{\n  \"policyId\": \"POL-123\",\n  \"depositAmount\": 500000,\n  \"policyData\": {}\n}" }
+          }
+        }
+      ]
+    }
+  ]
+}
+
+
+
+
+
+

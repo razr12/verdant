@@ -1,0 +1,239 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  
+  :root {
+    --font-raleway: 'Raleway', sans-serif;
+  }
+
+  /* Verdant brand styling */
+  .verdant-brand {
+    font-family: var(--font-raleway);
+    font-weight: 700;
+    color: #166534; /* dark green */
+  }
+
+  /* Verdant brand styling for footer (white) */
+  .verdant-brand-white {
+    font-family: var(--font-raleway);
+    font-weight: 700;
+    color: white;
+  }
+
+  /* Connect Wallet button styling */
+  .connect-wallet-btn {
+    @apply bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-2 rounded-lg font-medium transition-all duration-200 shadow-md hover:shadow-lg text-sm;
+  }
+
+  /* Remove all focus rings from inputs, selects, and textareas */
+  input:focus,
+  select:focus,
+  textarea:focus {
+    box-shadow: none !important;
+    outline: none !important;
+    border-color: inherit !important;
+  }
+
+  /* Remove all ring utilities from Tailwind */
+  .focus\:ring-0,
+  .focus\:ring-2,
+  .focus\:ring-blue-500,
+  .focus\:ring-primary-500,
+  .focus\:ring-neutral-950,
+  .focus\:ring-red-500 {
+    box-shadow: none !important;
+  }
+
+  /* Force remove any remaining focus styles */
+  *:focus {
+    box-shadow: none !important;
+    outline: none !important;
+  }
+  
+
+  
+  body {
+    @apply bg-neutral-50 text-neutral-900 antialiased;
+    font-feature-settings: 'rlig' 1, 'calt' 1;
+  }
+}
+
+@layer components {
+  /* Modern button styles */
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-md bg-gray-800 px-6 py-3 text-sm font-medium text-white hover:bg-gray-700 transition-colors duration-300 focus:outline-none focus:ring-0 focus:ring-offset-0 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors duration-300 focus:outline-none focus:ring-0 focus:ring-offset-0;
+  }
+
+  .btn-success {
+    @apply inline-flex items-center justify-center rounded-md bg-green-600 px-6 py-3 text-sm font-medium text-white hover:bg-green-700 transition-colors duration-300 focus:outline-none focus:ring-0 focus:ring-offset-0;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center rounded-md border border-gray-300 bg-transparent px-6 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors duration-300 focus:outline-none focus:ring-0 focus:ring-offset-0;
+  }
+  
+  /* Modern card styles */
+  .card-modern {
+    @apply bg-white rounded-2xl border border-neutral-200/50 shadow-soft hover:shadow-medium transition-all duration-300 backdrop-blur-sm;
+  }
+  
+  .card-glass {
+    @apply bg-white/80 backdrop-blur-md rounded-2xl border border-white/20 shadow-large;
+  }
+  
+  /* Modern input styles */
+  .input-modern {
+    @apply w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-900 placeholder-neutral-500 focus:outline-none transition-all duration-200;
+  }
+  
+  .input-modern:disabled {
+    @apply bg-neutral-50 text-neutral-500 cursor-not-allowed;
+  }
+  
+  /* Modern table styles */
+  .table-modern {
+    @apply w-full border-collapse;
+  }
+  
+  .table-modern th {
+    @apply bg-neutral-50 px-6 py-4 text-left text-sm font-semibold text-neutral-700 border-b border-neutral-200 sticky top-0;
+  }
+  
+  .table-modern td {
+    @apply px-6 py-4 text-sm text-neutral-900 border-b border-neutral-100;
+  }
+  
+  .table-modern tr:hover {
+    @apply bg-neutral-50/50;
+  }
+  
+  .table-modern tr:nth-child(even) {
+    @apply bg-neutral-50/30;
+  }
+  
+  /* Status badges */
+  .badge-success {
+    @apply inline-flex items-center rounded-full bg-success-100 px-3 py-1 text-xs font-medium text-success-700 border border-success-200;
+  }
+  
+  .badge-warning {
+    @apply inline-flex items-center rounded-full bg-yellow-100 px-3 py-1 text-xs font-medium text-yellow-700 border border-yellow-200;
+  }
+  
+  .badge-error {
+    @apply inline-flex items-center rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-700 border border-red-200;
+  }
+  
+  .badge-info {
+    @apply inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-700 border border-blue-200;
+  }
+  
+  .badge-neutral {
+    @apply inline-flex items-center rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700 border border-neutral-200;
+  }
+  
+  /* Gradient text */
+  .text-gradient {
+    @apply text-gray-800;
+  }
+
+  .text-gradient-eco {
+    @apply text-gray-700;
+  }
+  
+  /* Glass morphism */
+  .glass {
+    @apply bg-white/20 backdrop-blur-md border border-white/30;
+  }
+  
+  /* Smooth scrolling */
+  .smooth-scroll {
+    scroll-behavior: smooth;
+  }
+  
+  /* Custom scrollbar */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.neutral.300') theme('colors.neutral.100');
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: theme('colors.neutral.100');
+    border-radius: 3px;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: theme('colors.neutral.300');
+    border-radius: 3px;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: theme('colors.neutral.400');
+  }
+}
+
+@layer utilities {
+  /* Animation utilities */
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-in-out;
+  }
+  
+  .animate-slide-up {
+    animation: slideUp 0.3s ease-out;
+  }
+  
+  .animate-scale-in {
+    animation: scaleIn 0.2s ease-out;
+  }
+  
+  /* Hover effects */
+  .hover-lift {
+    @apply transition-transform duration-200 hover:-translate-y-1;
+  }
+  
+  .hover-glow {
+    @apply transition-shadow duration-200 hover:shadow-glow;
+  }
+  
+  .hover-glow-blue {
+    @apply transition-shadow duration-200 hover:shadow-glow-blue;
+  }
+  
+  /* Focus states */
+  .focus-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2;
+  }
+  
+  /* Text selection */
+  .selection-primary {
+    @apply selection:bg-primary-100 selection:text-primary-900;
+  }
+
+  /* Raleway font class - simplified */
+  .verdant-text {
+    font-family: 'Raleway', sans-serif !important;
+    font-weight: 600 !important;
+    font-style: normal !important;
+  }
+  
+  /* More specific selectors to override Tailwind */
+  span.verdant-text,
+  .verdant-text span {
+    font-family: 'Raleway', sans-serif !important;
+    font-weight: 600 !important;
+  }
+}

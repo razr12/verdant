@@ -1,0 +1,31 @@
+{
+  "name": "smart-crop-insurance-contracts",
+  "version": "1.0.0",
+  "description": "Smart contracts for Smart Crop Insurance platform",
+  "main": "scripts/deploy.js",
+  "scripts": {
+    "compile": "node scripts/compile.js",
+    "deploy": "node scripts/deploy.js",
+    "test": "node scripts/test.js",
+    "clean": "rm -rf build/"
+  },
+  "dependencies": {
+    "@hashgraph/sdk": "^2.49.0",
+    "dotenv": "^17.2.2",
+    "ethers": "^6.15.0",
+    "solc": "^0.8.21"
+  },
+  "devDependencies": {
+    "fs-extra": "^11.1.1"
+  },
+  "keywords": [
+    "hedera",
+    "smart-contracts",
+    "insurance",
+    "blockchain",
+    "nft"
+  ],
+  "author": "Smart Crop Insurance Team",
+  "license": "MIT"
+}
+

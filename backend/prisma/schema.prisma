@@ -1,0 +1,353 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                        String     @id @default(uuid())
+  firstName                 String
+  lastName                  String
+  role                      UserRole   @default(farmer)
+  status                    UserStatus @default(active)
+  hederaAccountId           String     @unique
+  hederaPublicKey           String?
+  hederaPrivateKey          String?
+  phone                     String?
+  address                   String?
+  city                      String?
+  country                   String?
+  postalCode                String?
+  companyName               String?
+  companyRegistrationNumber String?
+  companyDescription        String?
+  farmName                  String?
+  farmSize                  Decimal?
+  cropType                  String?
+  soilType                  String?
+  isEmailVerified           Boolean    @default(false)
+  isHederaWalletConnected   Boolean    @default(false)
+  isKYCVerified             Boolean    @default(false)
+  lastLoginAt               DateTime?
+  profileImageUrl           String?
+  notes                     String?
+  createdAt                 DateTime   @default(now())
+  updatedAt                 DateTime   @updatedAt
+  companyClaims             Claim[]    @relation("CompanyClaims")
+  claims                    Claim[]
+  companyPolicies           Policy[]   @relation("CompanyPolicies")
+  policies                  Policy[]
+  purchases                 PolicyPurchase[] @relation("FarmerPurchases")
+}
+
+model Policy {
+  id                    String         @id @default(uuid())
+  policyNumber          String         @unique
+  type                  PolicyType     @default(crop_insurance)
+  status                PolicyStatus   @default(active)
+  userId                String?
+  insuranceCompanyId    String
+  cropType              String
+  cropArea              Decimal
+  variety               String?
+  soilType              String?
+  location              String?
+  latitude              Decimal?
+  longitude             Decimal?
+  coverageTypes         CoverageType[]
+  coverageAmount        Decimal
+  premiumRate           Decimal?
+  premiumAmount         Decimal
+  deductible            Decimal?
+  startDate             DateTime
+  endDate               DateTime
+  plantingDate          DateTime?
+  expectedHarvestDate   DateTime?
+  minTemperature        Decimal?
+  maxTemperature        Decimal?
+  minRainfall           Decimal?
+  maxRainfall           Decimal?
+  maxWindSpeed          Decimal?
+  iotMonitoringEnabled  Boolean        @default(false)
+  iotDeviceId           String?
+  weatherStationId      String?
+  hederaTokenId         String?
+  hederaContractId      String?
+  hederaTopicId         String?
+  policyDocumentUrl     String?
+  termsAndConditionsUrl String?
+  specialConditions     String?
+  notes                 String?
+  isAutoRenewal         Boolean        @default(false)
+  lastRenewalDate       DateTime?
+  nextRenewalDate       DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  claimAmount           Decimal?
+  claimApproved         Boolean        @default(false)
+  claimFiled            Boolean        @default(false)
+  hederaFileId          String?
+  oracleWeatherData     Json?
+  payoutTxId            String?
+  triggerCondition      String?
+  maxQuantity           Int            @default(1)
+  soldQuantity          Int            @default(0)
+  escrowAccountId       String?
+  escrowBalance         Decimal?
+  escrowDepositTxId     String?
+  escrowPrivateKey      String?
+  escrowStatus          EscrowStatus   @default(pending)
+  
+  // NEW: SDK-based NFT fields
+  nftCollectionId       String?        // Hedera Token ID
+  nftTransactionId      String?        // Creation transaction ID
+  nftMetadata           String?        // JSON metadata
+  depositAmount         Decimal?       // Total deposit by insurer
+  depositTxId           String?        // Deposit transaction ID
+  depositVerified       Boolean        @default(false)
+  
+  // NEW: Policy lifecycle states
+  policyState           PolicyState    @default(draft)
+  fundingDeadline       DateTime?      // When insurer must fund
+  
+  claims                Claim[]
+  cropData              CropData[]
+  purchases             PolicyPurchase[] // NEW: Track farmer purchases
+  insuranceCompany      User           @relation("CompanyPolicies", fields: [insuranceCompanyId], references: [id])
+  user                  User?          @relation(fields: [userId], references: [id])
+  weatherData           WeatherData[]
+}
+
+model Claim {
+  id                     String      @id @default(uuid())
+  claimNumber            String      @unique
+  status                 ClaimStatus @default(pending)
+  type                   ClaimType
+  source                 ClaimSource @default(manual)
+  policyId               String
+  userId                 String
+  insuranceCompanyId     String
+  description            String
+  incidentDate           DateTime
+  discoveryDate          DateTime?
+  reportedDate           DateTime?
+  estimatedDamage        Decimal
+  claimedAmount          Decimal
+  approvedAmount         Decimal?
+  damagePercentage       Decimal?
+  damagedArea            Decimal?
+  temperature            Decimal?
+  humidity               Decimal?
+  rainfall               Decimal?
+  windSpeed              Decimal?
+  weatherCondition       String?
+  photoUrls              String[]
+  documentUrls           String[]
+  witnessStatements      String?
+  expertReport           String?
+  assignedAdjusterId     String?
+  investigationStartDate DateTime?
+  investigationEndDate   DateTime?
+  investigationNotes     String?
+  adjustmentNotes        String?
+  rejectionReason        String?
+  paymentDate            DateTime?
+  paymentMethod          String?
+  transactionId          String?
+  hederaTransactionId    String?
+  hederaTokenTransferId  String?
+  hederaTopicId          String?
+  statusChangedAt        DateTime?
+  lastActivityAt         DateTime?
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
+  insuranceCompany       User        @relation("CompanyClaims", fields: [insuranceCompanyId], references: [id])
+  policy                 Policy      @relation(fields: [policyId], references: [id])
+  user                   User        @relation(fields: [userId], references: [id])
+}
+
+model CropData {
+  id              String   @id @default(uuid())
+  policyId        String
+  timestamp       DateTime @default(now())
+  soilMoisture    Decimal?
+  phLevel         Decimal?
+  soilTemperature Decimal?
+  notes           String?
+  policy          Policy   @relation(fields: [policyId], references: [id])
+}
+
+model WeatherData {
+  id          String   @id @default(uuid())
+  policyId    String
+  timestamp   DateTime @default(now())
+  temperature Decimal?
+  humidity    Decimal?
+  rainfall    Decimal?
+  windSpeed   Decimal?
+  condition   String?
+  policy      Policy   @relation(fields: [policyId], references: [id])
+}
+
+model HederaTransaction {
+  id            String            @id @default(uuid())
+  transactionId String            @unique
+  type          TransactionType
+  status        TransactionStatus @default(SUCCESS)
+  network       NetworkType
+  accountId     String
+  description   String
+  amount        BigInt            @default(0)
+  currency      String            @default("HBAR")
+  tokenId       String?
+  topicId       String?
+  contractId    String?
+  timestamp     DateTime          @default(now())
+  submittedAt   DateTime          @default(now())
+  confirmedAt   DateTime?
+}
+
+model AuthNonce {
+  id        String   @id @default(uuid())
+  accountId String
+  publicKey String
+  nonce     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+enum UserRole {
+  farmer
+  insurance_company
+  admin
+}
+
+enum UserStatus {
+  active
+  inactive
+  suspended
+}
+
+enum PolicyStatus {
+  active
+  expired
+  cancelled
+  suspended
+  preparing
+  failed
+}
+
+enum PolicyType {
+  crop_insurance
+  weather_insurance
+  comprehensive
+}
+
+enum CoverageType {
+  drought
+  flood
+  frost
+  hail
+  excess_rain
+  wind_damage
+  pest_damage
+  disease
+}
+
+enum ClaimStatus {
+  pending
+  under_review
+  approved
+  rejected
+  paid
+  closed
+}
+
+enum ClaimType {
+  weather_damage
+  crop_disease
+  pest_damage
+  natural_disaster
+  theft
+  other
+}
+
+enum ClaimSource {
+  manual
+  automatic
+  iot_triggered
+  weather_api
+}
+
+enum TransactionType {
+  TOKEN_CREATE
+  TOKEN_MINT
+  TOKEN_TRANSFER
+  TOPIC_CREATE
+  TOPIC_MESSAGE
+  CONTRACT_CREATE
+  CONTRACT_EXECUTE
+}
+
+enum TransactionStatus {
+  SUCCESS
+  FAILED
+}
+
+enum EscrowStatus {
+  pending
+  active
+  paid
+  returned
+  expired
+  preparing
+}
+
+enum NetworkType {
+  mainnet
+  testnet
+  previewnet
+}
+
+// NEW: Policy lifecycle states
+enum PolicyState {
+  draft          // Policy created but not funded
+  funded         // Insurer deposited coverage, NFT collection created
+  active         // Available for purchase by farmers
+  sold_out       // All NFTs sold
+  expired        // Past end date
+  cancelled      // Cancelled by insurer
+}
+
+// NEW: Purchase states
+enum PurchaseStatus {
+  pending        // Payment initiated but not confirmed
+  confirmed      // Payment confirmed, ready to mint
+  minted         // NFT minted to farmer
+  failed         // Payment or minting failed
+  refunded       // Payment refunded
+}
+
+// NEW: Model for tracking farmer purchases
+model PolicyPurchase {
+  id                String        @id @default(uuid())
+  policyId          String
+  farmerId          String
+  status            PurchaseStatus @default(pending)
+  premiumAmount     Decimal       // Amount farmer needs to pay
+  paymentTxId       String?       // Hedera transaction ID for payment
+  paymentVerified   Boolean       @default(false)
+  nftSerialNumber   String?       // Serial number of minted NFT
+  nftMintTxId       String?       // Transaction ID for NFT mint
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  policy            Policy        @relation(fields: [policyId], references: [id])
+  farmer            User          @relation("FarmerPurchases", fields: [farmerId], references: [id])
+  
+  @@unique([policyId, farmerId]) // One purchase per farmer per policy
+}

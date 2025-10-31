@@ -1,0 +1,51 @@
+{
+  "name": "smart-crop-insurance",
+  "version": "1.0.0",
+  "description": "Decentralized crop insurance platform on Hedera blockchain",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm start",
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "build": "cd frontend && npm run build",
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "cd backend && npm test",
+    "test:frontend": "cd frontend && npm test",
+    "start:backend": "cd backend && npm start",
+    "setup:db": "cd backend && npm run migrate",
+    "hedera:deploy": "cd smart-contracts && npm run deploy"
+  },
+  "keywords": [
+    "hedera",
+    "blockchain",
+    "insurance",
+    "agriculture",
+    "defi",
+    "smart-contracts",
+    "hcs",
+    "hts"
+  ],
+  "author": "Smart Crop Insurance Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/smart-crop-insurance.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/smart-crop-insurance/issues"
+  },
+  "homepage": "https://github.com/your-username/smart-crop-insurance#readme",
+  "dependencies": {
+    "@hashgraph/hedera-wallet-connect": "^1.5.1",
+    "@walletconnect/modal": "^2.7.0",
+    "@walletconnect/qrcode-modal": "^1.8.0"
+  }
+}

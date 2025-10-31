@@ -1,0 +1,22 @@
+/* Mobile form best practices to avoid iOS input zoom and jump */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea,
+  button {
+    font-size: 16px !important; /* Prevent iOS Safari auto-zoom on focus */
+  }
+}
+
+/* Prevent aggressive scroll chaining inside modal on mobile */
+.mobile-modal-scroll {
+  overscroll-behavior: contain;
+}
+
+
+
+
+
+
+
+
